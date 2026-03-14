@@ -1,0 +1,231 @@
+<div class="bg-white rounded-lg shadow-md p-6">
+
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold text-gray-800">Uploaded Audio Files</h2>
+    <button
+      (click)="loadAudioFiles()"
+      type="button"
+      class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading) {
+    <div class="flex justify-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-4 border-blue-600"></div>
+    </div>
+  }
+
+  @if (!isLoading && audioFiles.length === 0) {
+    <div class="text-center py-12">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+      </svg>
+      <p class="mt-4 text-gray-500">No audio files uploaded yet</p>
+    </div>
+  }
+
+  @if (!isLoading && audioFiles.length > 0) {
+    <div class="divide-y divide-gray-100">
+
+      @for (audio of audioFiles; track audio.id) {
+        <div>
+
+          <button
+            (click)="toggleItem(audio.id)"
+            type="button"
+            class="w-full text-left px-3 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 rounded-lg">
+
+            <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center">
+              <svg class="h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-gray-900 truncate">{{ audio.originalFileName }}</p>
+            </div>
+
+            <div class="hidden sm:block flex-shrink-0 text-right">
+              <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Size</p>
+              <p class="text-sm font-medium text-gray-700">{{ formatFileSize(audio.fileSizeBytes) }}</p>
+            </div>
+
+            <div class="hidden md:block flex-shrink-0 text-right">
+              <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Uploaded</p>
+              <p class="text-sm font-medium text-gray-700">{{ formatDate(audio.uploadedAt) }}</p>
+            </div>
+
+            <div class="flex-shrink-0 ml-1">
+              <svg class="h-5 w-5 text-gray-400 transition-transform duration-200"
+                [class.rotate-180]="isExpanded(audio.id)"
+                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </button>
+
+          @if (isExpanded(audio.id)) {
+            <div class="border-t border-gray-100 bg-gray-50 rounded-b-lg px-4 pt-4 pb-5 space-y-5">
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">File Size</p>
+                  <p class="mt-0.5 font-medium text-gray-900">{{ formatFileSize(audio.fileSizeBytes) }}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Content Type</p>
+                  <p class="mt-0.5 font-medium text-gray-900">{{ audio.contentType }}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Uploaded At</p>
+                  <p class="mt-0.5 font-medium text-gray-900">{{ formatDate(audio.uploadedAt) }}</p>
+                </div>
+                @if (audio.compressionRatio) {
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Compression</p>
+                    <p class="mt-0.5 font-medium text-gray-900">{{ audio.compressionRatio.toFixed(2) }}x</p>
+                  </div>
+                }
+                @if (audio.totalProcessingTimeMs) {
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide font-medium">Processing Time</p>
+                    <p class="mt-0.5 font-medium text-gray-900">{{ audio.totalProcessingTimeMs.toFixed(2) }}ms</p>
+                  </div>
+                }
+              </div>
+
+              @if (audio.summary) {
+                <div class="p-3 bg-blue-50 rounded-lg">
+                  <p class="text-xs text-gray-400 uppercase tracking-wide font-medium mb-1">Summary</p>
+                  <p class="text-sm text-gray-700">{{ audio.summary }}</p>
+                </div>
+              }
+
+              @if (audio.transcription) {
+                <div class="p-3 bg-white border border-gray-200 rounded-lg">
+                  <p class="text-xs text-gray-400 uppercase tracking-wide font-medium mb-1">Transcription</p>
+                  <p class="text-sm text-gray-600 leading-relaxed">{{ audio.transcription }}</p>
+                </div>
+              }
+
+              <div class="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-400 uppercase tracking-wide font-medium">Preview</span>
+                    @if (getFilterState(audio.id).filter) {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">
+                        {{ filterLabel(audio.id) }}
+                        &nbsp;&bull;&nbsp;{{ getFilterState(audio.id).cutoffHz }} Hz
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
+                        Normal
+                      </span>
+                    }
+                  </div>
+                  <span class="text-xs text-gray-400">
+                    {{ audio.contentType }} &middot; {{ formatFileSize(audio.fileSizeBytes) }}
+                  </span>
+                </div>
+
+                <div class="space-y-3">
+                  <p class="text-xs text-gray-500 font-medium">Filter</p>
+
+                  <div class="flex flex-wrap gap-2">
+                    @for (option of filterOptions; track option.value) {
+                      <button
+                        type="button"
+                        (click)="onFilterChange(audio.id, option.value)"
+                        class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        [class.bg-blue-600]="getFilterState(audio.id).filter === option.value"
+                        [class.text-white]="getFilterState(audio.id).filter === option.value"
+                        [class.border-blue-600]="getFilterState(audio.id).filter === option.value"
+                        [class.bg-white]="getFilterState(audio.id).filter !== option.value"
+                        [class.text-gray-600]="getFilterState(audio.id).filter !== option.value"
+                        [class.border-gray-300]="getFilterState(audio.id).filter !== option.value">
+                        {{ option.label }}
+                      </button>
+                    }
+                  </div>
+
+                  @if (getFilterState(audio.id).filter) {
+                    <div class="flex items-center gap-3">
+                      <label
+                        [for]="'cutoff-' + audio.id"
+                        class="text-xs text-gray-500 font-medium whitespace-nowrap">
+                        Cutoff frequency
+                      </label>
+                      <input
+                        [id]="'cutoff-' + audio.id"
+                        type="number"
+                        min="20"
+                        max="20000"
+                        step="50"
+                        [(ngModel)]="getFilterState(audio.id).cutoffHz"
+                        class="w-28 px-2 py-1 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <span class="text-xs text-gray-400">Hz</span>
+                    </div>
+                  }
+
+                  @if (hasPendingChange(audio.id)) {
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="applyFilter(audio.id)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Apply &amp; reload player
+                      </button>
+                      <span class="text-xs text-amber-600 font-medium">Unsaved changes</span>
+                    </div>
+                  }
+                </div>
+                <audio
+                  controls
+                  preload="none"
+                  class="w-full h-10"
+                  [src]="getFilterState(audio.id).appliedUrl"
+                  [attr.aria-label]="'Audio preview for ' + audio.originalFileName">
+                  Your browser does not support the audio element.
+                </audio>
+
+              </div>
+              <div class="flex items-center gap-3 pt-1">
+                <button
+                  (click)="downloadAudio(audio.id, audio.originalFileName)"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Download
+                </button>
+                <button
+                  (click)="deleteAudio(audio.id)"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Delete
+                </button>
+              </div>
+
+            </div>
+          }
+
+        </div>
+      }
+
+    </div>
+  }
+
+</div>

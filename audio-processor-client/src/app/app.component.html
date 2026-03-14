@@ -1,0 +1,26 @@
+<div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+  <header class="bg-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex items-center space-x-3">
+        <svg class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+        </svg>
+        <h1 class="text-3xl font-bold text-gray-900">Audio Processor</h1>
+      </div>
+      <p class="mt-2 text-sm text-gray-600">Upload and manage your audio files</p>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
+        <app-audio-upload></app-audio-upload>
+      </div>
+      <div>
+        <app-audio-list></app-audio-list>
+      </div>
+    </div>
+  </main>
+
+  <app-toast></app-toast>
+</div>

@@ -1,0 +1,101 @@
+services:
+  postgres:
+    image: postgres:14
+    container_name: audio-processor-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: audioprocessor
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: audio123
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./AudioProcessorServer/Data:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - audio-processor-network
+
+
+  minio:
+    image: minio/minio:latest
+    container_name: audio-processor-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - audio-processor-network
+
+  backend:
+    build:
+      context: ./AudioProcessorServer
+      dockerfile: Dockerfile
+    container_name: audio-processor-api
+    restart: unless-stopped
+    ports:
+      - "5001:80"
+      - "5002:443"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=audioprocessor;Username=postgres;Password=audio123
+      - MinIO__Endpoint=minio:9000
+      - MinIO__AccessKey=minioadmin
+      - MinIO__SecretKey=minioadmin123
+      - MinIO__BucketName=audio-files
+      - MinIO__UseSSL=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - audio-processor-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/api/audio/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Angular Frontend
+  # frontend:
+  #   build:
+  #     context: ./audio-processor-client
+  #     dockerfile: Dockerfile
+  #   container_name: audio-processor-frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "4200:80"
+  #   environment:
+  #     - API_URL=http://backend:80
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - audio-processor-network
+
+networks:
+  audio-processor-network:
+    driver: bridge
+
+volumes:
+  pgdata:
+    driver: local
+  minio-data:
+    driver: local
